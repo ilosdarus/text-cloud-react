@@ -322,22 +322,6 @@ const WordCloud = ({
     ));
   };
 
-  if (loading) {
-    return (
-      <div className="word-cloud-loading">
-        <p>正在处理数据...</p>
-      </div>
-    );
-  }
-
-  if (words.length === 0) {
-    return (
-      <div className="word-cloud-empty">
-        <p>没有找到有效的词语</p>
-      </div>
-    );
-  }
-
   return (
     <div className="word-cloud-container">
       <canvas 
@@ -346,19 +330,32 @@ const WordCloud = ({
         width={width}
         height={height}
       />
-      <svg 
-        width={width} 
-        height={height}
-        className="word-cloud-svg"
-      >
-        {renderWordCloud()}
-      </svg>
-      <div className="word-cloud-stats">
-        <p>共 {words.length} 个词 | 布局模式: {
-          layoutMode === 'top-left' ? '左上角起始' :
-          layoutMode === 'center' ? '中心起始' : '随机模式'
-        }</p>
-      </div>
+      
+      {loading ? (
+        <div className="word-cloud-loading">
+          <p>正在处理数据...</p>
+        </div>
+      ) : words.length === 0 ? (
+        <div className="word-cloud-empty">
+          <p>没有找到有效的词语</p>
+        </div>
+      ) : (
+        <>
+          <svg 
+            width={width} 
+            height={height}
+            className="word-cloud-svg"
+          >
+            {renderWordCloud()}
+          </svg>
+          <div className="word-cloud-stats">
+            <p>共 {words.length} 个词 | 布局模式: {
+              layoutMode === 'top-left' ? '左上角起始' :
+              layoutMode === 'center' ? '中心起始' : '随机模式'
+            }</p>
+          </div>
+        </>
+      )}
     </div>
   );
 };
