@@ -1,0 +1,34 @@
+.word-cloud-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.word-cloud-svg {
+  border: 1px solid #eee;
+  border-radius: 8px;
+  background-color: white;
+}
+
+.word-cloud-loading,
+.word-cloud-empty {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 600px;
+  color: #999;
+  font-size: 16px;
+}
+
+.word-cloud-stats {
+  margin-top: 15px;
+  text-align: center;
+  color: #666;
+  font-size: 14px;
+}
+
+.word-cloud-stats p {
+  margin: 0;
+}
