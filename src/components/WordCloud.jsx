@@ -14,6 +14,7 @@ const WordCloud = ({
   const [positions, setPositions] = useState([]);
   const [loading, setLoading] = useState(true);
   const canvasRef = useRef(null);
+  const [canvasReady, setCanvasReady] = useState(false);
 
   const colors = [
     '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd',
@@ -38,18 +39,36 @@ const WordCloud = ({
     return minSize + normalized * (maxSize - minSize);
   };
 
+  const estimateTextWidth = (word, fontSize) => {
+    let width = 0;
+    for (let i = 0; i < word.length; i++) {
+      const char = word[i];
+      if (/[\u4e00-\u9fa5]/.test(char)) {
+        width += fontSize * 1.1;
+      } else {
+        width += fontSize * 0.6;
+      }
+    }
+    return width;
+  };
+
   const getBoundingBox = (word, fontSize, x, y) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return { width: 0, height: 0 };
+    let textWidth;
     
-    const ctx = canvas.getContext('2d');
-    ctx.font = `${fontSize}px sans-serif`;
-    const metrics = ctx.measureText(word);
+    if (canvasReady && canvasRef.current) {
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext('2d');
+      ctx.font = `${fontSize}px sans-serif`;
+      const metrics = ctx.measureText(word);
+      textWidth = metrics.width;
+    } else {
+      textWidth = estimateTextWidth(word, fontSize);
+    }
     
     return {
-      width: metrics.width,
+      width: textWidth,
       height: fontSize,
-      x: x - metrics.width / 2,
+      x: x - textWidth / 2,
       y: y - fontSize / 2
     };
   };
@@ -67,43 +86,45 @@ const WordCloud = ({
     const positions = [];
     const placedBoxes = [];
     
+    let currentX = 30;
+    let currentY = 30;
+    let rowHeight = 0;
+    const padding = 15;
+    
     for (let i = 0; i < wordList.length; i++) {
       const { word, frequency } = wordList[i];
       const fontSize = calculateFontSize(frequency, minFreq, maxFreq);
       const color = getColor(i);
       
-      let placed = false;
-      let attempts = 0;
-      const maxAttempts = 500;
+      const estimatedWidth = estimateTextWidth(word, fontSize);
+      const box = getBoundingBox(word, fontSize, currentX + estimatedWidth / 2, currentY + fontSize / 2);
       
-      while (!placed && attempts < maxAttempts) {
-        const x = 50 + Math.random() * (width - 100);
-        const y = 50 + Math.random() * (height - 100);
-        
-        const box = getBoundingBox(word, fontSize, x, y);
-        
-        let collision = false;
-        for (const placedBox of placedBoxes) {
-          if (checkCollision(box, placedBox)) {
-            collision = true;
-            break;
-          }
-        }
-        
-        if (!collision) {
-          positions.push({
-            word,
-            frequency,
-            fontSize,
-            color,
-            x,
-            y
-          });
-          placedBoxes.push(box);
-          placed = true;
-        }
-        
-        attempts++;
+      if (currentX + estimatedWidth + padding > width - 30) {
+        currentX = 30;
+        currentY += rowHeight + padding;
+        rowHeight = 0;
+      }
+      
+      if (currentY + fontSize + padding > height - 30) {
+        break;
+      }
+      
+      const finalBox = getBoundingBox(word, fontSize, currentX + estimatedWidth / 2, currentY + fontSize / 2);
+      
+      positions.push({
+        word,
+        frequency,
+        fontSize,
+        color,
+        x: currentX + estimatedWidth / 2,
+        y: currentY + fontSize / 2
+      });
+      
+      placedBoxes.push(finalBox);
+      
+      currentX += estimatedWidth + padding;
+      if (fontSize > rowHeight) {
+        rowHeight = fontSize;
       }
     }
     
@@ -200,6 +221,12 @@ const WordCloud = ({
         
         const box = getBoundingBox(word, fontSize, x, y);
         
+        if (box.x < 20 || box.x + box.width > width - 20 ||
+            box.y < 20 || box.y + box.height > height - 20) {
+          attempts++;
+          continue;
+        }
+        
         let collision = false;
         for (const placedBox of placedBoxes) {
           if (checkCollision(box, placedBox)) {
@@ -247,6 +274,16 @@ const WordCloud = ({
   };
 
   useEffect(() => {
+    if (canvasRef.current) {
+      setCanvasReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!canvasReady && !canvasRef.current) {
+      return;
+    }
+    
     const processData = async () => {
       setLoading(true);
       try {
@@ -265,7 +302,7 @@ const WordCloud = ({
     };
     
     processData();
-  }, [sentences, layoutMode, sizeRatio, minWordLength, width, height]);
+  }, [sentences, layoutMode, sizeRatio, minWordLength, width, height, canvasReady]);
 
   const renderWordCloud = () => {
     return positions.map((pos, index) => (
